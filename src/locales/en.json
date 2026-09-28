@@ -37,7 +37,8 @@
     "aboutFeature4Title": "Expert support",
     "aboutFeature4Text": "Our specialists help you choose the right product.",
     "topProductsTitle": "Best-selling products",
-    "noTopProducts": "No top products marked yet."
+    "noTopProducts": "No top products marked yet.",
+    "viewAll": "All products"
   },
   "products": {
     "catalog": "Catalog",
@@ -69,9 +70,11 @@
     "checkout": "Place order",
     "formTitle": "Enter your details",
     "fullName": "Full name",
+    "fullNamePlaceholder": "John Smith",
     "phone": "Phone number",
     "email": "Email (optional)",
     "comment": "Comment (optional)",
+    "commentPlaceholder": "Add any additional details...",
     "submit": "Submit request",
     "submitting": "Submitting...",
     "successTitle": "Your request has been accepted!",

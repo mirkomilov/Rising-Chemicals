@@ -37,7 +37,8 @@
     "aboutFeature4Title": "Texnik maslahat",
     "aboutFeature4Text": "Mutaxassislarimiz mahsulot tanlashda yordam beradi.",
     "topProductsTitle": "Ko'p sotiladigan mahsulotlar",
-    "noTopProducts": "Hozircha top mahsulotlar belgilanmagan."
+    "noTopProducts": "Hozircha top mahsulotlar belgilanmagan.",
+    "viewAll": "Barcha mahsulotlar"
   },
   "products": {
     "catalog": "Katalog",
@@ -69,9 +70,11 @@
     "checkout": "Buyurtma berish",
     "formTitle": "Ma'lumotlaringizni kiriting",
     "fullName": "F.I.O",
+    "fullNamePlaceholder": "Aliyev Vali Valiyevich",
     "phone": "Telefon raqam",
     "email": "Email (ixtiyoriy)",
     "comment": "Izoh (ixtiyoriy)",
+    "commentPlaceholder": "Qo'shimcha ma'lumot yozing...",
     "submit": "Zayavkani yuborish",
     "submitting": "Yuborilmoqda...",
     "successTitle": "Zayavkangiz qabul qilindi!",

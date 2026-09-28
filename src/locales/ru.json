@@ -37,7 +37,8 @@
     "aboutFeature4Title": "Техническая поддержка",
     "aboutFeature4Text": "Наши специалисты помогут с выбором продукции.",
     "topProductsTitle": "Популярные товары",
-    "noTopProducts": "Пока топ-товары не отмечены."
+    "noTopProducts": "Пока топ-товары не отмечены.",
+    "viewAll": "Все товары"
   },
   "products": {
     "catalog": "Каталог",
@@ -69,9 +70,11 @@
     "checkout": "Оформить заказ",
     "formTitle": "Введите свои данные",
     "fullName": "Ф.И.О",
+    "fullNamePlaceholder": "Иванов Иван Иванович",
     "phone": "Номер телефона",
     "email": "Email (необязательно)",
     "comment": "Комментарий (необязательно)",
+    "commentPlaceholder": "Напишите дополнительную информацию...",
     "submit": "Отправить заявку",
     "submitting": "Отправка...",
     "successTitle": "Ваша заявка принята!",

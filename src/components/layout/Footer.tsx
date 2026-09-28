@@ -23,20 +23,27 @@ export default function Footer() {
 
   return (
     <footer className="border-t border-border bg-muted/40">
-      {/* Tor ekranda bir ustun: 2 ustunli holatda uzun e-mail manzili
-          ustun kengligiga sig'may, butun sahifada gorizontal scroll
-          paydo qilardi. */}
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-10 sm:grid-cols-2 lg:flex lg:items-start lg:justify-between lg:gap-8">
-        <div className="sm:col-span-2 lg:col-span-1 lg:max-w-xs">
-          <img src="/rising-logo.png" alt="Rising Chemicals" className="mb-3 h-11 w-auto" />
-          <p className="max-w-sm text-[15px] text-muted-foreground">{t("footer.tagline")}</p>
+      {/* Mobil (<sm): bitta ustun, hamma narsa markazda.
+          sm–lg: logo to'liq kenglikda, Соцсети va Быстрые ссылки yonma-yon,
+          Контакты yana to'liq kenglikda — uzun e-mail yarim ustunga sig'may
+          gorizontal scroll paydo qilardi. lg+: bitta qator. */}
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-x-6 gap-y-8 px-4 py-10 text-center sm:grid-cols-2 sm:text-left lg:flex lg:items-start lg:justify-between lg:gap-8">
+        <div className="sm:col-span-2 lg:max-w-xs">
+          <img
+            src="/rising-logo.png"
+            alt="Rising Chemicals"
+            className="mx-auto mb-3 h-11 w-auto sm:mx-0"
+          />
+          <p className="mx-auto max-w-sm text-[15px] text-muted-foreground sm:mx-0">
+            {t("footer.tagline")}
+          </p>
         </div>
 
         <div>
           <h4 className="mb-3 font-semibold">{t("footer.socialTitle")}</h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
             {SOCIAL_LINKS.map(({ href, label, icon: Icon }) => (
-              <li key={label} className="flex items-start gap-2">
+              <li key={label} className="flex items-start justify-center gap-2 sm:justify-start">
                 <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <a
                   href={href}
@@ -72,16 +79,16 @@ export default function Footer() {
           </ul>
         </div>
 
-        <div>
+        <div className="sm:col-span-2">
           <h4 className="mb-3 font-semibold">{t("footer.contactTitle")}</h4>
           <ul className="space-y-3 text-sm text-muted-foreground">
-            <li className="flex items-start gap-2">
+            <li className="flex items-start justify-center gap-2 sm:justify-start">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <a href={PHONE_HREF} className="transition hover:text-primary">
                 {PHONE_DISPLAY}
               </a>
             </li>
-            <li className="flex items-start gap-2">
+            <li className="flex items-start justify-center gap-2 sm:justify-start">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <a
                 href={`mailto:${EMAIL}`}
@@ -90,7 +97,7 @@ export default function Footer() {
                 {EMAIL}
               </a>
             </li>
-            <li className="flex items-start gap-2">
+            <li className="flex items-start justify-center gap-2 sm:justify-start">
               <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
               <span>{t("footer.addressValue")}</span>
             </li>

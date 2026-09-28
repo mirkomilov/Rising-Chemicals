@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FlaskConical, ShieldCheck, Truck, Headset } from "lucide-react";
+import { Link } from "react-router-dom";
+import { FlaskConical, ShieldCheck, Truck, Headset, ArrowRight } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import type { Product } from "@/types/database.types";
 import PageLoader from "@/components/PageLoader";
@@ -88,12 +89,14 @@ export default function Home() {
               // Kartalar ketma-ket 70ms oraliq bilan chiqadi — hammasi
               // bir vaqtda "otilib chiqqanidan" ko'ra tinchroq ko'rinadi.
               <Reveal key={title} delay={i * 70} className="h-full">
-                <div className="group h-full rounded-lg border border-border bg-card p-5 shadow-sm transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg">
-                  <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-foreground">
+                <div className="group flex h-full gap-4 rounded-lg border border-border bg-card p-5 shadow-sm transition-all duration-200 ease-out hover:-translate-y-1 hover:border-primary/40 hover:shadow-lg sm:block">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-foreground sm:mb-3">
                     <Icon className="h-5 w-5" />
                   </div>
-                  <p className="mb-1.5 font-medium">{title}</p>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+                  <div>
+                    <p className="mb-1.5 font-medium">{title}</p>
+                    <p className="text-sm leading-relaxed text-muted-foreground">{text}</p>
+                  </div>
                 </div>
               </Reveal>
             ))}
@@ -105,7 +108,19 @@ export default function Home() {
       <section className="py-12 sm:py-16">
         <div className="mx-auto max-w-7xl px-4">
           <Reveal>
-            <SectionHeading>{t("home.topProductsTitle")}</SectionHeading>
+            <SectionHeading
+              action={
+                <Link
+                  to="/products"
+                  className="group inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+                >
+                  {t("home.viewAll")}
+                  <ArrowRight className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              }
+            >
+              {t("home.topProductsTitle")}
+            </SectionHeading>
           </Reveal>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {topProducts.length === 0 && (

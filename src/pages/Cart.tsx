@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router-dom";
 import { useCartStore } from "@/store/cartStore";
 import { useLanguageStore } from "@/store/languageStore";
-import { productName } from "@/lib/i18n";
+import { productName, productDescription } from "@/lib/i18n";
 import { supabase } from "@/lib/supabaseClient";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import AtomSpinner from "@/components/AtomSpinner";
@@ -17,6 +18,29 @@ function errorMessage(err: unknown): string {
     return String((err as { message: unknown }).message);
   }
   return String(err);
+}
+
+const inputClass =
+  "w-full rounded-lg border border-input bg-background px-3.5 py-2.5 text-sm transition-colors placeholder:text-muted-foreground/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
+
+function Field({
+  label,
+  required,
+  children,
+}: {
+  label: string;
+  required?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-medium text-foreground/80">
+        {label}
+        {required && <span className="ml-0.5 text-red-500">*</span>}
+      </span>
+      {children}
+    </label>
+  );
 }
 
 export default function Cart() {
@@ -112,64 +136,86 @@ export default function Cart() {
       ) : (
         <>
           <div className="space-y-3">
-            {items.map(({ product, quantity }) => (
-              <div
-                key={product.id}
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3 transition-colors duration-200 hover:border-primary/30 sm:gap-4"
-              >
-                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted sm:h-16 sm:w-16">
-                  {product.image_urls?.[0] && (
-                    <img
-                      src={product.image_urls[0]}
-                      alt={productName(product, language)}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-                {/* min-w — tor ekranda nom bilan miqdor tugmalari bitta
-                    qatorga tiqilib, nom uchun bir necha piksel qolib
-                    ketmasligi uchun: joy yetmasa tugmalar pastga tushadi. */}
-                <div className="min-w-[9rem] flex-1">
-                  <p className="line-clamp-2 font-medium">{productName(product, language)}</p>
-                  <p className="text-sm text-primary">
-                    {product.price.toLocaleString()} {t("common.currency")}
-                  </p>
-                </div>
-                <div className="ml-auto flex items-center gap-3">
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => updateQuantity(product.id, Math.max(1, quantity - 1))}
-                      className="rounded-md border border-border p-1 transition-colors hover:bg-muted"
+            {items.map(({ product, quantity }) => {
+              const description = productDescription(product, language);
+              return (
+                // Mobil: rasm chapda, o'ngda nom/narx va ostida miqdor+o'chirish.
+                // sm+: bitta qator — rasm | ma'lumot | miqdor | o'chirish.
+                <div
+                  key={product.id}
+                  className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 rounded-xl border border-border bg-card p-3 transition-colors duration-200 hover:border-primary/30 sm:grid-cols-[auto_1fr_auto_auto] sm:gap-x-6 sm:p-4"
+                >
+                  <Link
+                    to={`/products/${product.id}`}
+                    className="row-span-2 h-20 w-20 shrink-0 overflow-hidden rounded-lg border border-border bg-white sm:row-span-1 sm:h-24 sm:w-24"
+                  >
+                    {product.image_urls?.[0] && (
+                      <img
+                        src={product.image_urls[0]}
+                        alt={productName(product, language)}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
+                  </Link>
+
+                  <div className="min-w-0">
+                    <Link
+                      to={`/products/${product.id}`}
+                      className="line-clamp-2 font-semibold transition-colors hover:text-primary"
                     >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-sm">{quantity}</span>
+                      {productName(product, language)}
+                    </Link>
+                    {description && (
+                      <p className="mt-1 hidden text-sm text-muted-foreground sm:line-clamp-2">
+                        {description}
+                      </p>
+                    )}
+                    <p className="mt-1.5 text-lg font-bold text-primary">
+                      {product.price.toLocaleString()} {t("common.currency")}
+                    </p>
+                  </div>
+
+                  <div className="col-start-2 flex items-center justify-between gap-4 sm:col-start-auto sm:contents">
+                    <div className="inline-flex items-center divide-x divide-border overflow-hidden rounded-lg border border-border">
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(product.id, Math.max(1, quantity - 1))}
+                        aria-label="−"
+                        className="px-2.5 py-2 transition-colors hover:bg-muted"
+                      >
+                        <Minus className="h-4 w-4" />
+                      </button>
+                      <span className="w-10 py-2 text-center text-sm font-medium">{quantity}</span>
+                      <button
+                        type="button"
+                        onClick={() => updateQuantity(product.id, quantity + 1)}
+                        aria-label="+"
+                        className="px-2.5 py-2 transition-colors hover:bg-muted"
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
+                    </div>
                     <button
-                      onClick={() => updateQuantity(product.id, quantity + 1)}
-                      className="rounded-md border border-border p-1 transition-colors hover:bg-muted"
+                      type="button"
+                      onClick={() => removeItem(product.id)}
+                      className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-500"
                     >
-                      <Plus className="h-3.5 w-3.5" />
+                      <Trash2 className="h-5 w-5" />
                     </button>
                   </div>
-                  <button
-                    onClick={() => removeItem(product.id)}
-                    className="p-2 text-muted-foreground transition-colors hover:text-destructive"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-            <span className="text-base font-semibold sm:text-lg">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+            <span className="text-xl font-bold sm:text-2xl">
               {t("cart.total", { amount: totalAmount().toLocaleString() })}
             </span>
             {!showForm && (
               <button
                 onClick={() => setShowForm(true)}
-                className="w-full rounded-md bg-primary px-5 py-2.5 font-medium text-primary-foreground transition hover:opacity-90 active:scale-95 sm:w-auto"
+                className="w-full rounded-lg bg-primary px-10 py-3 font-medium text-primary-foreground transition hover:opacity-90 active:scale-[0.98] sm:w-auto"
               >
                 {t("cart.checkout")}
               </button>
@@ -179,45 +225,55 @@ export default function Cart() {
           {showForm && (
             <form
               onSubmit={handleSubmit}
-              className="mt-6 space-y-4 rounded-lg border border-border bg-card p-5"
+              className="mt-6 rounded-xl border border-border bg-card p-4 sm:p-6"
             >
-              <h3 className="font-semibold">{t("cart.formTitle")}</h3>
-              <input
-                required
-                placeholder={t("cart.fullName")}
-                value={form.full_name}
-                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-              <input
-                required
-                type="tel"
-                inputMode="numeric"
-                placeholder={t("cart.phone")}
-                value={form.phone}
-                onChange={(e) =>
-                  setForm({ ...form, phone: e.target.value.replace(/[^\d+]/g, "") })
-                }
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-              <input
-                type="email"
-                placeholder={t("cart.email")}
-                value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
-              <textarea
-                placeholder={t("cart.comment")}
-                value={form.comment}
-                onChange={(e) => setForm({ ...form, comment: e.target.value })}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
-                rows={3}
-              />
+              <h3 className="mb-4 text-lg font-semibold">{t("cart.formTitle")}</h3>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label={t("cart.fullName")} required>
+                  <input
+                    required
+                    placeholder={t("cart.fullNamePlaceholder")}
+                    value={form.full_name}
+                    onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label={t("cart.phone")} required>
+                  <input
+                    required
+                    type="tel"
+                    inputMode="numeric"
+                    placeholder="+998 90 123 45 67"
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value.replace(/[^\d+]/g, "") })
+                    }
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label={t("cart.email")}>
+                  <input
+                    type="email"
+                    placeholder="example@mail.com"
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label={t("cart.comment")}>
+                  <textarea
+                    placeholder={t("cart.commentPlaceholder")}
+                    value={form.comment}
+                    onChange={(e) => setForm({ ...form, comment: e.target.value })}
+                    className={inputClass}
+                    rows={3}
+                  />
+                </Field>
+              </div>
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-secondary px-5 py-2.5 font-medium text-secondary-foreground transition hover:opacity-90 active:scale-95 disabled:opacity-50 disabled:active:scale-100"
+                className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-secondary px-5 py-3 font-medium text-secondary-foreground transition hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100"
               >
                 {submitting && <AtomSpinner size={18} />}
                 {submitting ? t("cart.submitting") : t("cart.submit")}

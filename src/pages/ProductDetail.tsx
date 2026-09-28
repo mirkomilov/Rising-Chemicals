@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { ChevronLeft, Heart } from "lucide-react";
+import { ChevronLeft, Heart, ShoppingCart } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import type { Product } from "@/types/database.types";
 import { useCartStore } from "@/store/cartStore";
@@ -12,6 +12,25 @@ import PageLoader from "@/components/PageLoader";
 import FadeImage from "@/components/FadeImage";
 import Seo from "@/components/Seo";
 import { cn } from "@/lib/utils";
+
+// Admin ba'zan barcha xususiyatlarni bitta "Nomi" maydoniga qator-qator
+// ("Плотность: 1,35 г/см³" ↵ "ГОСТ: 4461-77") yozib, "Qiymati"ni bo'sh
+// qoldiradi. Bunday yozuvni har bir "nom: qiymat" qatori alohida jadval
+// qatori bo'ladigan qilib ajratamiz — aks holda hammasi bitta katakka
+// tiqilib, ikkinchi ustun bo'sh qolardi.
+function toSpecRows(params: Record<string, string> | null | undefined): [string, string][] {
+  return Object.entries(params ?? {}).flatMap(([key, value]): [string, string][] => {
+    if (value.trim()) return [[key, value]];
+    return key
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line): [string, string] => {
+        const i = line.indexOf(":");
+        return i > 0 ? [line.slice(0, i).trim(), line.slice(i + 1).trim()] : [line, ""];
+      });
+  });
+}
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
@@ -57,22 +76,22 @@ export default function ProductDetail() {
 
   const images = product.image_urls ?? [];
   const description = productDescription(product, language);
-  const techParams = productTechParams(product, language);
+  const techRows = toSpecRows(productTechParams(product, language));
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 sm:py-8">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
       <Seo title={productName(product, language)} />
       <Link
         to="/products"
-        className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
+        className="mb-5 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-primary"
       >
         <ChevronLeft className="h-4 w-4" />
         {t("products.detail.back")}
       </Link>
 
-      <div className="grid gap-6 md:grid-cols-2 md:gap-8">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-10">
         <div>
-          <div className="aspect-square overflow-hidden rounded-lg border border-border bg-muted">
+          <div className="aspect-square overflow-hidden rounded-xl border border-border bg-white">
             {images[activeImage] && (
               <FadeImage
                 key={images[activeImage]}
@@ -83,17 +102,19 @@ export default function ProductDetail() {
             )}
           </div>
           {images.length > 1 && (
-            <div className="mt-3 flex flex-wrap gap-2">
+            // 5 ustunli teng tarmoq: kichik rasmlar asosiy rasm kengligini
+            // to'liq egallaydi, soni 5 dan oshsa keyingi qatorga o'tadi.
+            <div className="mt-3 grid grid-cols-5 gap-2 sm:gap-3">
               {images.map((url, idx) => (
                 <button
                   key={url}
                   type="button"
                   onClick={() => setActiveImage(idx)}
                   className={cn(
-                    "h-16 w-16 overflow-hidden rounded-md border-2 transition-colors duration-200",
+                    "aspect-square overflow-hidden rounded-lg border-2 bg-white transition-colors duration-200",
                     idx === activeImage
                       ? "border-primary"
-                      : "border-transparent hover:border-primary/40"
+                      : "border-border hover:border-primary/40"
                   )}
                 >
                   <img src={url} alt="" className="h-full w-full object-cover" />
@@ -105,7 +126,9 @@ export default function ProductDetail() {
 
         <div>
           <div className="flex items-start justify-between gap-4">
-            <h1 className="text-xl font-bold sm:text-2xl">{productName(product, language)}</h1>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {productName(product, language)}
+            </h1>
             <button
               type="button"
               onClick={() => toggleFavorite(product.id)}
@@ -114,55 +137,58 @@ export default function ProductDetail() {
                   ? t("products.removeFromFavorites")
                   : t("products.addToFavorites")
               }
-              className="shrink-0 rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-red-500"
+              className="shrink-0 rounded-lg border border-border p-2.5 text-muted-foreground transition-colors hover:border-red-200 hover:text-red-500"
             >
               <Heart
                 className={cn(
-                  "h-6 w-6 transition-transform duration-200 hover:scale-110",
-                  isFavorite && "fill-red-500 text-red-500"
+                  "h-5 w-5 transition-transform duration-200",
+                  isFavorite && "scale-110 fill-red-500 text-red-500"
                 )}
               />
             </button>
           </div>
-          <p className="mt-2 text-xl font-semibold text-primary sm:text-2xl">
+          <p className="mt-3 text-2xl font-bold text-primary sm:text-3xl">
             {t("common.priceFrom", { price: product.price.toLocaleString() })}
           </p>
 
           {description && (
             <div className="mt-6">
-              <h2 className="mb-2 font-semibold">{t("products.detail.description")}</h2>
-              <p className="whitespace-pre-line text-sm text-muted-foreground">
+              <h2 className="mb-2 text-lg font-semibold">{t("products.detail.description")}</h2>
+              <p className="whitespace-pre-line leading-relaxed text-muted-foreground">
                 {description}
               </p>
             </div>
           )}
 
-          {Object.keys(techParams).length > 0 && (
+          {techRows.length > 0 && (
             <div className="mt-6">
-              <h2 className="mb-2 font-semibold">{t("products.detail.techParams")}</h2>
-              <ul className="text-sm text-muted-foreground">
-                {Object.entries(techParams).map(([k, v]) => (
-                  <li
-                    key={k}
-                    className="flex justify-between gap-4 border-b border-border py-1.5"
+              <h2 className="mb-2 text-lg font-semibold">{t("products.detail.techParams")}</h2>
+              <dl className="text-sm">
+                {techRows.map(([k, v], i) => (
+                  <div
+                    key={`${i}-${k}`}
+                    className="grid grid-cols-2 gap-4 border-b border-border py-2.5"
                   >
                     {/* whitespace-pre-line — admin panelda kiritilgan qator
                         ko'chirishlari saqlanadi, aks holda HTML ularni
                         oddiy bo'sh joyga aylantirib yuborardi. */}
-                    <span className="min-w-0 whitespace-pre-line break-words">{k}</span>
-                    <span className="min-w-0 whitespace-pre-line break-words text-right font-medium text-foreground">
+                    <dt className="min-w-0 whitespace-pre-line break-words text-muted-foreground">
+                      {k}
+                    </dt>
+                    <dd className="min-w-0 whitespace-pre-line break-words font-medium text-foreground">
                       {v}
-                    </span>
-                  </li>
+                    </dd>
+                  </div>
                 ))}
-              </ul>
+              </dl>
             </div>
           )}
 
           <button
             onClick={() => addItem(product)}
-            className="mt-6 w-full rounded-md bg-secondary px-5 py-2.5 font-medium text-secondary-foreground transition hover:opacity-90 active:scale-95 sm:w-auto"
+            className="mt-6 flex w-full items-center justify-center gap-2.5 rounded-lg bg-secondary px-5 py-3.5 text-base font-medium text-secondary-foreground transition hover:opacity-90 active:scale-[0.98]"
           >
+            <ShoppingCart className="h-5 w-5" />
             {t("products.addToCart")}
           </button>
         </div>

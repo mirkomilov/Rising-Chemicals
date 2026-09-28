@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { ChevronRight, ChevronDown } from "lucide-react";
+import { ChevronRight, ChevronDown, LayoutList } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import type { CategoryTreeNode, Product } from "@/types/database.types";
 import { useLanguageStore } from "@/store/languageStore";
@@ -22,6 +22,8 @@ export default function Products() {
   const [products, setProducts] = useState<Product[]>([]);
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  // Faqat mobil ko'rinishga taalluqli (md+ da katalog CSS orqali doim ochiq).
+  const [catalogOpen, setCatalogOpen] = useState(true);
   // Butun sahifa bo'yicha bitta loader — Bosh sahifadagidek, faqat birinchi
   // yuklanishda ko'rinadi (kategoriyalar VA birinchi mahsulot ro'yxati
   // tayyor bo'lguncha), shuning uchun loader navbar/sidebar paydo bo'lishi
@@ -115,49 +117,52 @@ export default function Products() {
   function renderCategoryNode(node: CategoryTreeNode) {
     const children = childrenOf(node.id);
     const isExpanded = expandedIds.has(node.id);
+    const isActive = !searchQuery && activeCategory === node.id;
+    const isRoot = node.depth === 0;
     return (
-      <div key={node.id} className="mt-1">
+      <div key={node.id} className={isRoot ? "mt-1" : ""}>
         <div
           className={cn(
-            "flex items-center rounded-md pr-3 transition-colors duration-200",
-            !searchQuery && activeCategory === node.id
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:bg-muted"
+            "flex items-center rounded-md transition-colors duration-200",
+            isActive && isRoot && "bg-primary text-primary-foreground",
+            isActive && !isRoot && "bg-primary/5 font-medium text-primary",
+            !isActive && "text-muted-foreground hover:bg-muted hover:text-foreground"
           )}
         >
-          {children.length > 0 ? (
-            <button
-              type="button"
-              onClick={() => toggleExpand(node.id)}
-              style={{ marginLeft: `${node.depth * 0.75}rem` }}
-              aria-label={isExpanded ? t("products.collapse") : t("products.expand")}
-              className="p-2"
-            >
-              {isExpanded ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5" />
-              )}
-            </button>
-          ) : (
-            <span style={{ marginLeft: `${node.depth * 0.75}rem` }} className="w-[26px]" />
-          )}
           <button
+            type="button"
             onClick={() => {
               selectCategory(node.id);
               if (children.length > 0) {
                 setExpandedIds((prev) => new Set(prev).add(node.id));
               }
             }}
+            style={{ paddingLeft: `${0.75 + node.depth * 1.25}rem` }}
             className={cn(
-              "flex-1 py-2 pr-1 text-left text-sm",
-              node.depth === 0 ? "font-medium" : ""
+              "flex-1 pr-2 text-left",
+              isRoot ? "py-2.5 text-[15px]" : "py-2 text-sm"
             )}
           >
             {node.name}
           </button>
+          {children.length > 0 && (
+            <button
+              type="button"
+              onClick={() => toggleExpand(node.id)}
+              aria-label={isExpanded ? t("products.collapse") : t("products.expand")}
+              className="shrink-0 p-2.5"
+            >
+              {isExpanded ? (
+                <ChevronDown className="h-4 w-4" />
+              ) : (
+                <ChevronRight className="h-4 w-4" />
+              )}
+            </button>
+          )}
         </div>
-        {isExpanded && children.map((child) => renderCategoryNode(child))}
+        {isExpanded && children.length > 0 && (
+          <div className="py-1">{children.map((child) => renderCategoryNode(child))}</div>
+        )}
       </div>
     );
   }
@@ -176,18 +181,39 @@ export default function Products() {
   }
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:py-8 md:flex-row md:gap-6">
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:py-10 md:flex-row md:gap-8 lg:gap-10">
       <Seo title={seoTitle} />
       {/* ===== SIDEBAR — KATALOG ===== */}
-      {/* Mobil/tablet ekranlarda mahsulotlar ustidan to'liq kenglikda,
-          balandligi cheklangan (scroll qiladigan) holatda chiqadi — aks
-          holda 256px'lik qattiq kenglik tor ekranda mahsulotlar ro'yxatini
-          deyarli butunlay siqib qo'yardi. Desktopda (md+) avvalgidek chapda
-          sobit ustun bo'lib qoladi. */}
-      <aside className="max-h-64 w-full shrink-0 overflow-y-auto rounded-lg border border-border p-3 md:max-h-none md:w-56 md:overflow-visible md:border-0 md:p-0 lg:w-64">
-        <h3 className="mb-3 font-semibold">{t("products.catalog")}</h3>
+      {/* Mobilda: sarlavhasi bosilganda yig'iladigan, ichida scroll qiladigan
+          quti — aks holda uzun daraxt mahsulotlarni ekrandan pastga surardi.
+          Desktopda (md+) chapda doim ochiq sobit ustun. */}
+      <aside className="w-full shrink-0 overflow-hidden rounded-lg border border-border bg-card shadow-sm md:w-56 md:overflow-visible md:border-0 md:bg-transparent md:shadow-none lg:w-72">
+        <button
+          type="button"
+          onClick={() => setCatalogOpen((v) => !v)}
+          aria-expanded={catalogOpen}
+          className="flex w-full items-center gap-2.5 px-4 py-3.5 text-left md:pointer-events-none md:mb-3 md:px-0 md:py-0"
+        >
+          <LayoutList className="h-5 w-5 shrink-0 text-primary md:hidden" />
+          <span className="flex-1 text-lg font-semibold md:text-2xl">
+            {t("products.catalog")}
+          </span>
+          <ChevronDown
+            className={cn(
+              "h-5 w-5 shrink-0 transition-transform duration-200 md:hidden",
+              catalogOpen && "rotate-180"
+            )}
+          />
+        </button>
 
-        {roots.map((root) => renderCategoryNode(root))}
+        <div
+          className={cn(
+            "max-h-[45vh] overflow-y-auto px-2 pb-2 md:block md:max-h-none md:overflow-visible md:p-0",
+            catalogOpen ? "block" : "hidden"
+          )}
+        >
+          {roots.map((root) => renderCategoryNode(root))}
+        </div>
       </aside>
 
       {/* ===== MAHSULOTLAR RO'YXATI ===== */}
