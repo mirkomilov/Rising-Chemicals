@@ -6,9 +6,19 @@ import { useLanguageStore } from "@/store/languageStore";
 import {
   categoryDisplayName,
   collectSelfAndDescendantIds,
+  compareCategories,
   flattenCategoryTree,
 } from "@/lib/categoryTree";
-import { Plus, Trash2, Pencil, FolderPlus, ChevronRight, ChevronDown } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  Pencil,
+  FolderPlus,
+  ChevronRight,
+  ChevronDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 import PageLoader from "@/components/PageLoader";
 
 const emptyForm = { name_uz: "", name_ru: "", name_en: "", parent_id: "" };
@@ -22,6 +32,7 @@ export default function AdminCategories() {
   const [showForm, setShowForm] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
+  const [reordering, setReordering] = useState(false);
 
   function toggleExpand(id: string) {
     setExpandedIds((prev) => {
@@ -33,8 +44,8 @@ export default function AdminCategories() {
   }
 
   async function load() {
-    const { data } = await supabase.from("categories").select("*").order("created_at");
-    setCategories(data ?? []);
+    const { data } = await supabase.from("categories").select("*");
+    setCategories([...(data ?? [])].sort(compareCategories));
   }
 
   useEffect(() => {
@@ -64,13 +75,68 @@ export default function AdminCategories() {
     setShowForm(true);
   }
 
+  // Yangi (yoki boshqa otaga ko'chirilgan) kategoriya o'sha ota ichida
+  // ro'yxat oxiriga tushadi.
+  function nextSortOrder(parentId: string | null) {
+    const orders = categories
+      .filter((c) => c.parent_id === parentId)
+      .map((c) => c.sort_order ?? 0);
+    return orders.length ? Math.max(...orders) + 1 : 1;
+  }
+
+  // Kategoriyani bir ota ichida yuqoriga/pastga suradi. Barcha qo'shnilar
+  // 1..n qilib qayta raqamlanadi — shunda bo'sh yoki takrorlangan
+  // sort_order qiymatlari ham to'g'rilanib ketadi.
+  async function move(c: Category, direction: -1 | 1) {
+    const siblings = childrenOf(c.parent_id);
+    const index = siblings.findIndex((s) => s.id === c.id);
+    const target = index + direction;
+    if (target < 0 || target >= siblings.length) return;
+
+    const reordered = [...siblings];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    const changes = reordered
+      .map((s, i) => ({ id: s.id, sort_order: i + 1, prev: s.sort_order }))
+      .filter((x) => x.sort_order !== x.prev);
+
+    const previous = categories;
+    const newOrder = new Map(changes.map((x) => [x.id, x.sort_order]));
+    setCategories(
+      categories
+        .map((cat) =>
+          newOrder.has(cat.id) ? { ...cat, sort_order: newOrder.get(cat.id)! } : cat
+        )
+        .sort(compareCategories)
+    );
+
+    setReordering(true);
+    const results = await Promise.all(
+      changes.map((x) =>
+        supabase.from("categories").update({ sort_order: x.sort_order }).eq("id", x.id)
+      )
+    );
+    setReordering(false);
+
+    const failed = results.find((r) => r.error);
+    if (failed?.error) {
+      console.error(failed.error);
+      setCategories(previous);
+      alert(`Xatolik: ${failed.error.message}`);
+      load();
+    }
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const parentId = form.parent_id || null;
+    const editing = editingId ? categories.find((c) => c.id === editingId) : null;
+    const parentChanged = !editing || editing.parent_id !== parentId;
     const payload = {
       name_uz: form.name_uz,
       name_ru: form.name_ru,
       name_en: form.name_en,
-      parent_id: form.parent_id || null,
+      parent_id: parentId,
+      ...(parentChanged ? { sort_order: nextSortOrder(parentId) } : {}),
     };
 
     const { error } = editingId
@@ -107,9 +173,10 @@ export default function AdminCategories() {
   const categoryOptions = flattenCategoryTree(categories, language, excludeIds);
 
   const rootCategories = categories.filter((c) => !c.parent_id);
-  const childrenOf = (id: string) => categories.filter((c) => c.parent_id === id);
+  // categories allaqachon compareCategories bo'yicha saralangan.
+  const childrenOf = (id: string | null) => categories.filter((c) => c.parent_id === id);
 
-  function renderCategoryRow(c: Category, depth: number) {
+  function renderCategoryRow(c: Category, depth: number, index: number, count: number) {
     const children = childrenOf(c.id);
     const isExpanded = expandedIds.has(c.id);
     return (
@@ -137,7 +204,27 @@ export default function AdminCategories() {
             )}
             <span className="font-medium">{categoryDisplayName(c, language)}</span>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => move(c, -1)}
+              disabled={reordering || index === 0}
+              aria-label={t("admin.categories.moveUp")}
+              title={t("admin.categories.moveUp")}
+              className="text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+            >
+              <ArrowUp className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => move(c, 1)}
+              disabled={reordering || index === count - 1}
+              aria-label={t("admin.categories.moveDown")}
+              title={t("admin.categories.moveDown")}
+              className="mr-2 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-30"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
             <button
               onClick={() => startAddSub(c.id)}
               aria-label={t("admin.categories.addSub")}
@@ -154,7 +241,8 @@ export default function AdminCategories() {
             </button>
           </div>
         </div>
-        {isExpanded && children.map((child) => renderCategoryRow(child, depth + 1))}
+        {isExpanded &&
+          children.map((child, i) => renderCategoryRow(child, depth + 1, i, children.length))}
       </div>
     );
   }
@@ -247,7 +335,7 @@ export default function AdminCategories() {
             {t("admin.categories.noCategories")}
           </p>
         )}
-        {rootCategories.map((c) => renderCategoryRow(c, 0))}
+        {rootCategories.map((c, i) => renderCategoryRow(c, 0, i, rootCategories.length))}
       </div>
     </div>
   );

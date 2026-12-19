@@ -225,18 +225,23 @@ export default function AdminOrders() {
                       <tr key={item.id} className="border-t border-border">
                         <td className="p-2">{productLabel(item.products, language)}</td>
                         <td className="p-2">{item.quantity}</td>
+                        {/* Yangi zayavkalarda narx yo'q — faqat eskilarida bor. */}
                         <td className="p-2">
-                          {item.price_at_order.toLocaleString()} {t("common.currency")}
+                          {item.price_at_order != null
+                            ? `${item.price_at_order.toLocaleString()} ${t("common.currency")}`
+                            : "—"}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <p className="mt-3 text-right font-semibold">
-                {t("admin.orders.amount")}: {selectedOrder.total_amount.toLocaleString()}{" "}
-                {t("common.currency")}
-              </p>
+              {selectedOrder.total_amount > 0 && (
+                <p className="mt-3 text-right font-semibold">
+                  {t("admin.orders.amount")}: {selectedOrder.total_amount.toLocaleString()}{" "}
+                  {t("common.currency")}
+                </p>
+              )}
             </div>
           </div>
         </div>

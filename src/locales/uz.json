@@ -57,6 +57,10 @@
       "back": "Orqaga",
       "description": "Tavsif",
       "techParams": "Texnik parametrlar"
+    },
+    "availability": {
+      "in_stock": "Mavjud",
+      "on_order": "Buyurtma asosida"
     }
   },
   "favorites": {
@@ -66,7 +70,6 @@
   "cart": {
     "title": "Savatcha",
     "empty": "Savatcha bo'sh.",
-    "total": "Jami: {{amount}} so'm",
     "checkout": "Buyurtma berish",
     "formTitle": "Ma'lumotlaringizni kiriting",
     "fullName": "F.I.O",
@@ -93,7 +96,6 @@
   },
   "common": {
     "currency": "so'm",
-    "priceFrom": "{{price}} so'mdan",
     "loading": "Yuklanmoqda..."
   },
   "admin": {
@@ -129,8 +131,7 @@
       "selectCategory": "Kategoriya tanlang",
       "noSubcategory": "Subkategoriyasiz (shu darajada qoldirish)",
       "selectBrand": "Brend tanlang",
-      "price": "Narxi (so'm)",
-      "quantity": "Soni (ombordagi)",
+      "availability": "Mavjudlik holati",
       "imageLabel": "Mahsulot rasmlari",
       "chooseImage": "Rasm qo'shish",
       "removeImage": "Rasmni olib tashlash",
@@ -147,8 +148,7 @@
       "save": "Saqlash",
       "submitAdd": "Qo'shish",
       "tableName": "Nomi",
-      "tablePrice": "Narxi",
-      "tableQuantity": "Soni",
+      "tableAvailability": "Holati",
       "tableTop": "Top",
       "confirmDelete": "Mahsulotni o'chirishga ishonchingiz komilmi?",
       "searchPlaceholder": "Mahsulot nomi bo'yicha qidirish...",
@@ -174,7 +174,9 @@
       "save": "Saqlash",
       "submitAdd": "Qo'shish",
       "noCategories": "Hozircha kategoriya qo'shilmagan.",
-      "confirmDelete": "Kategoriyani o'chirishga ishonchingiz komilmi? Bog'liq subkategoriyalar ham o'chadi."
+      "confirmDelete": "Kategoriyani o'chirishga ishonchingiz komilmi? Bog'liq subkategoriyalar ham o'chadi.",
+      "moveUp": "Yuqoriga ko'tarish",
+      "moveDown": "Pastga tushirish"
     },
     "orders": {
       "title": "Zayavkalar",

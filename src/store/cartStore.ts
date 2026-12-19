@@ -9,7 +9,6 @@ interface CartState {
   updateQuantity: (productId: string, quantity: number) => void;
   clearCart: () => void;
   totalCount: () => number;
-  totalAmount: () => number;
 }
 
 export const useCartStore = create<CartState>()(
@@ -46,9 +45,6 @@ export const useCartStore = create<CartState>()(
       clearCart: () => set({ items: [] }),
 
       totalCount: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
-
-      totalAmount: () =>
-        get().items.reduce((sum, i) => sum + i.quantity * i.product.price, 0),
     }),
     { name: "rising-chemicals-cart" }
   )

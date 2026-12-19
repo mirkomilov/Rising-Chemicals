@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Heart, ArrowRight } from "lucide-react";
 import type { Product } from "@/types/database.types";
 import FadeImage from "@/components/FadeImage";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { useCartStore } from "@/store/cartStore";
 import { useFavoritesStore } from "@/store/favoritesStore";
 import { useLanguageStore } from "@/store/languageStore";
@@ -70,12 +71,9 @@ export default function ProductCard({ product }: { product: Product }) {
         </span>
       </Link>
 
-      {/* "dan" ("starting from"): narxlar miqdorga qarab kelishiladi va
-          o'zgarishi mumkin — bu ko'rsatilgan narx yakuniy emas, boshlang'ich
-          narx ekanini bildiradi. */}
-      <p className="mt-auto pt-2 text-sm font-semibold text-primary sm:text-base">
-        {t("common.priceFrom", { price: product.price.toLocaleString() })}
-      </p>
+      <div className="mt-auto pt-2">
+        <AvailabilityBadge availability={product.availability} />
+      </div>
       <button
         onClick={() => addItem(product)}
         className="mt-2 rounded-md bg-secondary px-2 py-2 text-xs font-medium text-secondary-foreground transition hover:opacity-90 active:scale-95 sm:px-3 sm:py-1.5 sm:text-sm"

@@ -1,7 +1,13 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { supabase } from "@/lib/supabaseClient";
-import type { Product, Category, Brand, Locale } from "@/types/database.types";
+import type {
+  Product,
+  ProductAvailability,
+  Category,
+  Brand,
+  Locale,
+} from "@/types/database.types";
 import { productName } from "@/lib/i18n";
 import { useLanguageStore } from "@/store/languageStore";
 import {
@@ -14,6 +20,9 @@ import { toOptimizedWebp } from "@/lib/imageOptimize";
 import { cn } from "@/lib/utils";
 import { Plus, Trash2, Pencil, Upload, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import PageLoader from "@/components/PageLoader";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
+
+const AVAILABILITY_OPTIONS: ProductAvailability[] = ["in_stock", "on_order"];
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
@@ -31,8 +40,7 @@ const emptyForm = {
   name_ru: "",
   name_en: "",
   brand_id: "",
-  price: "",
-  quantity: "",
+  availability: "in_stock" as ProductAvailability,
   description_uz: "",
   description_ru: "",
   description_en: "",
@@ -206,8 +214,7 @@ export default function AdminProducts() {
       name_ru: p.name_ru ?? "",
       name_en: p.name_en ?? "",
       brand_id: p.brand_id ?? "",
-      price: String(p.price),
-      quantity: String(p.quantity),
+      availability: p.availability ?? "in_stock",
       description_uz: p.description_uz ?? "",
       description_ru: p.description_ru ?? "",
       description_en: p.description_en ?? "",
@@ -233,8 +240,7 @@ export default function AdminProducts() {
       name_en: form.name_en,
       category_id: categoryPath.length ? categoryPath[categoryPath.length - 1] : null,
       brand_id: form.brand_id || null,
-      price: Number(form.price),
-      quantity: Number(form.quantity),
+      availability: form.availability,
       description_uz: form.description_uz || null,
       description_ru: form.description_ru || null,
       description_en: form.description_en || null,
@@ -396,22 +402,25 @@ export default function AdminProducts() {
                 </option>
               ))}
             </select>
-            <input
-              required
-              type="number"
-              placeholder={t("admin.products.price")}
-              value={form.price}
-              onChange={(e) => setForm({ ...form, price: e.target.value })}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
-            <input
-              required
-              type="number"
-              placeholder={t("admin.products.quantity")}
-              value={form.quantity}
-              onChange={(e) => setForm({ ...form, quantity: e.target.value })}
-              className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-            />
+            <label className="flex items-center gap-3">
+              <span className="shrink-0 text-sm font-medium">
+                {t("admin.products.availability")}
+              </span>
+              <select
+                required
+                value={form.availability}
+                onChange={(e) =>
+                  setForm({ ...form, availability: e.target.value as ProductAvailability })
+                }
+                className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-sm"
+              >
+                {AVAILABILITY_OPTIONS.map((a) => (
+                  <option key={a} value={a}>
+                    {t(`products.availability.${a}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
 
           <div>
@@ -559,8 +568,7 @@ export default function AdminProducts() {
           <thead className="bg-muted text-left">
             <tr>
               <th className="p-3">{t("admin.products.tableName")}</th>
-              <th className="p-3">{t("admin.products.tablePrice")}</th>
-              <th className="p-3">{t("admin.products.tableQuantity")}</th>
+              <th className="p-3">{t("admin.products.tableAvailability")}</th>
               <th className="p-3">{t("admin.products.tableTop")}</th>
               <th className="p-3"></th>
             </tr>
@@ -568,7 +576,7 @@ export default function AdminProducts() {
           <tbody>
             {pageProducts.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                <td colSpan={4} className="p-6 text-center text-muted-foreground">
                   {t("admin.products.noResults")}
                 </td>
               </tr>
@@ -577,9 +585,8 @@ export default function AdminProducts() {
               <tr key={p.id} className="border-t border-border transition-colors hover:bg-muted/50">
                 <td className="p-3">{productName(p, language)}</td>
                 <td className="p-3">
-                  {p.price.toLocaleString()} {t("common.currency")}
+                  <AvailabilityBadge availability={p.availability} />
                 </td>
-                <td className="p-3">{p.quantity}</td>
                 <td className="p-3">{p.is_top ? "✅" : "—"}</td>
                 <td className="flex gap-2 p-3">
                   <button onClick={() => startEdit(p)} className="text-primary hover:opacity-70">

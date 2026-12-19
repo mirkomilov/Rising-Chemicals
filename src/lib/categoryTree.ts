@@ -12,6 +12,15 @@ export function categoryDisplayName(c: Category, locale: Locale = "ru"): string 
   return c[`name_${locale}`] || c.name_ru || c.name_uz || c.name_en || "(nomsiz)";
 }
 
+// Saytdagi get_category_tree() bilan bir xil tartib: avval sort_order
+// (bo'sh bo'lsa oxirida), teng bo'lsa yaratilgan vaqti bo'yicha.
+export function compareCategories(a: Category, b: Category): number {
+  const ao = a.sort_order ?? Number.MAX_SAFE_INTEGER;
+  const bo = b.sort_order ?? Number.MAX_SAFE_INTEGER;
+  if (ao !== bo) return ao - bo;
+  return a.created_at.localeCompare(b.created_at);
+}
+
 // categories jadvalidagi flat (parent_id orqali bog'langan) qatorlarni
 // cheksiz chuqurlikdagi daraxt tartibida, depth bilan tekis ro'yxatga
 // aylantiradi — dropdown yoki indentli ro'yxat chizish uchun qulay.
@@ -21,9 +30,9 @@ export function flattenCategoryTree(
   excludeIds: Set<string> = new Set()
 ): FlatCategoryOption[] {
   const childrenOf = (parentId: string | null) =>
-    categories.filter(
-      (c) => c.parent_id === parentId && !excludeIds.has(c.id)
-    );
+    categories
+      .filter((c) => c.parent_id === parentId && !excludeIds.has(c.id))
+      .sort(compareCategories);
 
   const result: FlatCategoryOption[] = [];
   function walk(parentId: string | null, depth: number) {

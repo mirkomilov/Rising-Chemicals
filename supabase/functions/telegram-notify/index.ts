@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
         `
         id, total_amount, comment, created_at,
         customers ( full_name, phone, email ),
-        order_items ( quantity, price_at_order, products ( name_ru ) )
+        order_items ( quantity, price_at_order, products ( name_ru, availability ) )
       `
       )
       .eq("id", orderId)
@@ -77,13 +77,15 @@ Deno.serve(async (req) => {
     text += `\n🧪 <b>Mahsulotlar:</b>\n`;
     for (const item of items) {
       const name = item.products?.name_ru ?? "Noma'lum mahsulot";
-      const sum = item.quantity * item.price_at_order;
-      text += `• ${name} — ${item.quantity} dona × ${item.price_at_order.toLocaleString(
-        "ru-RU"
-      )} = ${sum.toLocaleString("ru-RU")} so'm\n`;
+      const status =
+        item.products?.availability === "on_order" ? "🕒 Buyurtma asosida" : "✅ Mavjud";
+      text += `• ${name} — ${item.quantity} dona (${status})\n`;
     }
 
-    text += `\n💰 <b>Jami:</b> ${order.total_amount.toLocaleString("ru-RU")} so'm\n`;
+    // Narx endi yozilmaydi; eski zayavkalar uchungina jami summa bo'lishi mumkin.
+    if (Number(order.total_amount) > 0) {
+      text += `\n💰 <b>Jami:</b> ${Number(order.total_amount).toLocaleString("ru-RU")} so'm\n`;
+    }
     if (order.comment) text += `\n💬 <b>Izoh:</b> ${order.comment}\n`;
 
     text += `\n🕒 ${new Date(order.created_at).toLocaleString("uz-UZ")}`;

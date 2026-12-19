@@ -14,6 +14,8 @@ export interface Category {
   name_ru: string;
   name_en: string;
   parent_id: string | null;
+  // Bir ota ichidagi tartib (kichigi oldinda). Admin panelda o'zgartiriladi.
+  sort_order: number | null;
   created_at: string;
 }
 
@@ -35,6 +37,9 @@ export interface Brand {
   created_at: string;
 }
 
+// Mahsulot mavjudligi: omborda bor yoki buyurtma asosida olib kelinadi.
+export type ProductAvailability = "in_stock" | "on_order";
+
 export interface Product {
   id: string;
   name_uz: string;
@@ -42,8 +47,7 @@ export interface Product {
   name_en: string;
   category_id: string | null;
   brand_id: string | null;
-  price: number;
-  quantity: number;
+  availability: ProductAvailability;
   description_uz: string | null;
   description_ru: string | null;
   description_en: string | null;
@@ -82,7 +86,8 @@ export interface OrderItem {
   order_id: string;
   product_id: string | null;
   quantity: number;
-  price_at_order: number;
+  // Narx endi yozilmaydi — faqat eski zayavkalarda bor.
+  price_at_order: number | null;
 }
 
 // Savatchada ishlatiladigan yengil tip (frontendda, baza yozuvi emas)

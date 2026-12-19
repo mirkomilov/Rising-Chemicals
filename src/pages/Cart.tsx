@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { Minus, Plus, Trash2 } from "lucide-react";
 import AtomSpinner from "@/components/AtomSpinner";
 import SectionHeading from "@/components/SectionHeading";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import Seo from "@/components/Seo";
 
 // Supabase'dan qaytadigan xatolar (PostgrestError, StorageError) doim ham
@@ -45,8 +46,7 @@ function Field({
 
 export default function Cart() {
   const { t } = useTranslation();
-  const { items, updateQuantity, removeItem, clearCart, totalAmount } =
-    useCartStore();
+  const { items, updateQuantity, removeItem, clearCart } = useCartStore();
   const language = useLanguageStore((s) => s.language);
   const [showForm, setShowForm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -80,17 +80,16 @@ export default function Cart() {
       const { error: orderErr } = await supabase.from("orders").insert({
         id: orderId,
         customer_id: customerId,
-        total_amount: totalAmount(),
         comment: form.comment || null,
       });
       if (orderErr) throw orderErr;
 
-      // 3. Buyurtma tarkibidagi mahsulotlarni saqlaymiz
+      // 3. Buyurtma tarkibidagi mahsulotlarni saqlaymiz. Narx endi
+      // ko'rsatilmaydi — u menejer bilan alohida kelishiladi.
       const orderItems = items.map((i) => ({
         order_id: orderId,
         product_id: i.product.id,
         quantity: i.quantity,
-        price_at_order: i.product.price,
       }));
       const { error: itemsErr } = await supabase
         .from("order_items")
@@ -139,7 +138,7 @@ export default function Cart() {
             {items.map(({ product, quantity }) => {
               const description = productDescription(product, language);
               return (
-                // Mobil: rasm chapda, o'ngda nom/narx va ostida miqdor+o'chirish.
+                // Mobil: rasm chapda, o'ngda nom/holat va ostida miqdor+o'chirish.
                 // sm+: bitta qator — rasm | ma'lumot | miqdor | o'chirish.
                 <div
                   key={product.id}
@@ -170,9 +169,7 @@ export default function Cart() {
                         {description}
                       </p>
                     )}
-                    <p className="mt-1.5 text-lg font-bold text-primary">
-                      {product.price.toLocaleString()} {t("common.currency")}
-                    </p>
+                    <AvailabilityBadge availability={product.availability} className="mt-2" />
                   </div>
 
                   <div className="col-start-2 flex items-center justify-between gap-4 sm:col-start-auto sm:contents">
@@ -208,10 +205,7 @@ export default function Cart() {
             })}
           </div>
 
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
-            <span className="text-xl font-bold sm:text-2xl">
-              {t("cart.total", { amount: totalAmount().toLocaleString() })}
-            </span>
+          <div className="mt-6 flex justify-end border-t border-border pt-5">
             {!showForm && (
               <button
                 onClick={() => setShowForm(true)}

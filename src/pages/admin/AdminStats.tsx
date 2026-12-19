@@ -7,7 +7,8 @@ interface SalesStat {
   product_id: string;
   product_name: string;
   total_sold_qty: number;
-  total_sold_amount: number;
+  // Narxsiz (yangi) zayavkalar hisobga olinmaydi; faqat ular bo'lsa null.
+  total_sold_amount: number | null;
   total_orders: number;
 }
 
@@ -61,7 +62,9 @@ export default function AdminStats() {
                 <td className="p-3">{s.product_name}</td>
                 <td className="p-3">{s.total_sold_qty}</td>
                 <td className="p-3">
-                  {s.total_sold_amount.toLocaleString()} {t("common.currency")}
+                  {s.total_sold_amount
+                    ? `${s.total_sold_amount.toLocaleString()} ${t("common.currency")}`
+                    : "—"}
                 </td>
                 <td className="p-3">{s.total_orders}</td>
               </tr>

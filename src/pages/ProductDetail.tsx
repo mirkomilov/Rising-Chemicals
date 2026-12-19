@@ -11,6 +11,7 @@ import { productName, productDescription, productTechParams } from "@/lib/i18n";
 import PageLoader from "@/components/PageLoader";
 import FadeImage from "@/components/FadeImage";
 import Seo from "@/components/Seo";
+import AvailabilityBadge from "@/components/AvailabilityBadge";
 import { cn } from "@/lib/utils";
 
 // Admin ba'zan barcha xususiyatlarni bitta "Nomi" maydoniga qator-qator
@@ -147,9 +148,11 @@ export default function ProductDetail() {
               />
             </button>
           </div>
-          <p className="mt-3 text-2xl font-bold text-primary sm:text-3xl">
-            {t("common.priceFrom", { price: product.price.toLocaleString() })}
-          </p>
+          <AvailabilityBadge
+            availability={product.availability}
+            size="md"
+            className="mt-3"
+          />
 
           {description && (
             <div className="mt-6">
