@@ -18,3 +18,9 @@ public/sitemap.xml
 # Supabase CLI ning lokal keshi (project-ref, pooler-url va h.k.) —
 # mashinaga xos, commit qilish shart emas.
 supabase/.temp
+
+# Mahsulot importi: ta'minotchi Excel fayllari (ichida bank rekvizitlari bor)
+# va scripts/import ning oraliq fayllari — commit qilinmaydi.
+/*.xlsx
+/*.xls
+scripts/import/work/
