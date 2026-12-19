@@ -18,6 +18,7 @@ import {
 } from "@/lib/categoryTree";
 import { toOptimizedWebp } from "@/lib/imageOptimize";
 import { cn } from "@/lib/utils";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { Plus, Trash2, Pencil, Upload, X, Search, ChevronLeft, ChevronRight } from "lucide-react";
 import PageLoader from "@/components/PageLoader";
 import AvailabilityBadge from "@/components/AvailabilityBadge";
@@ -152,12 +153,22 @@ export default function AdminProducts() {
   const [pageSize, setPageSize] = useState(10);
 
   async function loadAll() {
-    const [{ data: p }, { data: c }, { data: b }] = await Promise.all([
-      supabase.from("products").select("*").order("created_at", { ascending: false }),
+    // Mahsulotlar 1000 tadan ko'p — bitta so'rov hammasini qaytarmaydi.
+    const [p, { data: c }, { data: b }] = await Promise.all([
+      fetchAllRows<Product>(() =>
+        supabase
+          .from("products")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .order("id")
+      ).catch((err) => {
+        console.error(err);
+        return [] as Product[];
+      }),
       supabase.from("categories").select("*"),
       supabase.from("brands").select("*"),
     ]);
-    setProducts(p ?? []);
+    setProducts(p);
     setCategories(c ?? []);
     setBrands(b ?? []);
   }

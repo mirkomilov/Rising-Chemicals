@@ -61,7 +61,9 @@
     "availability": {
       "in_stock": "In stock",
       "on_order": "On order"
-    }
+    },
+    "showMore": "Show more",
+    "shownOf": "Showing {{shown}} of {{total}}"
   },
   "favorites": {
     "title": "Favorites",

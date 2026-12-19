@@ -60,10 +60,24 @@ async function main() {
     );
   } else {
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
-    const { data, error } = await supabase
-      .from("products")
-      .select("id, created_at")
-      .eq("is_active", true);
+    // PostgREST bitta so'rovda ko'pi bilan 1000 qator beradi — bo'laklab olamiz.
+    let data = [];
+    let error = null;
+    for (let from = 0; ; from += 1000) {
+      const res = await supabase
+        .from("products")
+        .select("id, created_at")
+        .eq("is_active", true)
+        .order("created_at")
+        .order("id")
+        .range(from, from + 999);
+      if (res.error) {
+        error = res.error;
+        break;
+      }
+      data = data.concat(res.data ?? []);
+      if (!res.data || res.data.length < 1000) break;
+    }
 
     if (error) {
       console.warn(`[sitemap] Mahsulotlarni olishda xatolik: ${error.message}`);

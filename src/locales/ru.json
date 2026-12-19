@@ -61,7 +61,9 @@
     "availability": {
       "in_stock": "В наличии",
       "on_order": "Под заказ"
-    }
+    },
+    "showMore": "Показать ещё",
+    "shownOf": "Показано {{shown}} из {{total}}"
   },
   "favorites": {
     "title": "Избранное",

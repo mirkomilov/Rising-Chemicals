@@ -61,7 +61,9 @@
     "availability": {
       "in_stock": "Mavjud",
       "on_order": "Buyurtma asosida"
-    }
+    },
+    "showMore": "Yana ko'rsatish",
+    "shownOf": "{{total}} tadan {{shown}} tasi ko'rsatildi"
   },
   "favorites": {
     "title": "Sevimlilar",

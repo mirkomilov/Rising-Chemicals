@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ChevronRight, ChevronDown, LayoutList } from "lucide-react";
@@ -10,7 +10,13 @@ import PageLoader from "@/components/PageLoader";
 import SectionHeading from "@/components/SectionHeading";
 import Reveal from "@/components/Reveal";
 import Seo from "@/components/Seo";
+import AtomSpinner from "@/components/AtomSpinner";
 import { cn } from "@/lib/utils";
+
+// Kategoriyada minglab mahsulot bo'lishi mumkin: hammasini birdaniga
+// yuklash sekin, PostgREST esa baribir 1000 tadan ko'pini qaytarmaydi.
+// Shuning uchun sahifama-sahifa, "Yana ko'rsatish" tugmasi bilan yuklaymiz.
+const PAGE_SIZE = 48;
 
 export default function Products() {
   const { t } = useTranslation();
@@ -32,6 +38,11 @@ export default function Products() {
   // Keyinchalik kategoriya almashtirilganda/qidiruvda faqat mahsulotlar
   // ro'yxati o'rnida ko'rinadigan kichik loader.
   const [productsLoading, setProductsLoading] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  // Kategoriya/qidiruv almashganda eski so'rov kechikib kelib, yangi
+  // natijalarni ustidan yozib yubormasligi uchun.
+  const requestId = useRef(0);
   const language = useLanguageStore((s) => s.language);
 
   function toggleExpand(id: string) {
@@ -69,39 +80,52 @@ export default function Products() {
     if (firstRoot) setActiveCategory(firstRoot.id);
   }, [categories, activeCategory, categoryFromUrl]);
 
-  useEffect(() => {
+  function productsQuery() {
+    let query = supabase.from("products").select("*", { count: "exact" }).eq("is_active", true);
     if (searchQuery) {
       // Qidiruv butun katalog bo'yicha, tanlangan kategoriyadan qat'i nazar ishlaydi.
-      setProductsLoading(true);
       const safeQuery = searchQuery.replace(/[,()%]/g, "");
-      supabase
-        .from("products")
-        .select("*")
-        .eq("is_active", true)
-        .or(
-          `name_uz.ilike.%${safeQuery}%,name_ru.ilike.%${safeQuery}%,name_en.ilike.%${safeQuery}%`
-        )
-        .then(({ data }) => {
-          setProducts(data ?? []);
-          setProductsLoading(false);
-          setInitialLoading(false);
-        });
-      return;
+      query = query.or(
+        `name_uz.ilike.%${safeQuery}%,name_ru.ilike.%${safeQuery}%,name_en.ilike.%${safeQuery}%`
+      );
+    } else {
+      query = query.eq("category_id", activeCategory!);
     }
+    // Barqaror tartib — aks holda sahifalar orasida takror/tushib qolgan
+    // mahsulotlar paydo bo'lishi mumkin.
+    return query.order("created_at").order("id");
+  }
 
-    if (!activeCategory) return;
+  useEffect(() => {
+    if (!searchQuery && !activeCategory) return;
+    const id = ++requestId.current;
     setProductsLoading(true);
-    supabase
-      .from("products")
-      .select("*")
-      .eq("is_active", true)
-      .eq("category_id", activeCategory)
-      .then(({ data }) => {
+    setLoadingMore(false);
+    productsQuery()
+      .range(0, PAGE_SIZE - 1)
+      .then(({ data, count }) => {
+        if (id !== requestId.current) return;
         setProducts(data ?? []);
+        setTotalCount(count ?? 0);
         setProductsLoading(false);
         setInitialLoading(false);
       });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeCategory, searchQuery]);
+
+  function loadMore() {
+    const id = requestId.current;
+    const from = products.length;
+    setLoadingMore(true);
+    productsQuery()
+      .range(from, from + PAGE_SIZE - 1)
+      .then(({ data, count }) => {
+        if (id !== requestId.current) return;
+        setProducts((prev) => [...prev, ...(data ?? [])]);
+        if (count != null) setTotalCount(count);
+        setLoadingMore(false);
+      });
+  }
 
   // get_category_tree() cheksiz chuqurlikdagi daraxtni depth/path bilan
   // qaytaradi — har bir tugunning bolalarini parent_id orqali topamiz.
@@ -234,10 +258,26 @@ export default function Products() {
               // Faqat birinchi ekranga tushadigan kartalar kechikadi —
               // uzun ro'yxatda har bir kartani navbat bilan kutish
               // sekin va zerikarli ko'rinardi.
-              <Reveal key={p.id} delay={Math.min(i, 7) * 60} className="h-full">
+              <Reveal key={p.id} delay={Math.min(i % PAGE_SIZE, 7) * 60} className="h-full">
                 <ProductCard product={p} />
               </Reveal>
             ))}
+          </div>
+        )}
+        {!productsLoading && products.length > 0 && products.length < totalCount && (
+          <div className="mt-8 flex flex-col items-center gap-2">
+            <button
+              type="button"
+              onClick={loadMore}
+              disabled={loadingMore}
+              className="flex items-center gap-2 rounded-lg border border-border bg-card px-6 py-2.5 text-sm font-medium transition-colors hover:border-primary/40 hover:text-primary disabled:opacity-60"
+            >
+              {loadingMore && <AtomSpinner size={16} />}
+              {t("products.showMore")}
+            </button>
+            <p className="text-xs text-muted-foreground">
+              {t("products.shownOf", { shown: products.length, total: totalCount })}
+            </p>
           </div>
         )}
       </section>
