@@ -47,9 +47,11 @@ export function flattenCategoryTree(
 
 // Berilgan kategoriya va uning barcha avlodlari (descendants) id'larini
 // qaytaradi. "Ota kategoriya" tanlashda kategoriyani o'z-o'ziga yoki
-// bolasiga bog'lab, tsikl hosil qilishning oldini olish uchun ishlatiladi.
+// bolasiga bog'lab, tsikl hosil qilishning oldini olish uchun, saytda esa
+// ota kategoriya ochilganda ichki kategoriyalar mahsulotlarini ham
+// ko'rsatish uchun ishlatiladi.
 export function collectSelfAndDescendantIds(
-  categories: Category[],
+  categories: { id: string; parent_id: string | null }[],
   rootId: string
 ): Set<string> {
   const ids = new Set<string>([rootId]);

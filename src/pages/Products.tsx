@@ -12,6 +12,7 @@ import Reveal from "@/components/Reveal";
 import Seo from "@/components/Seo";
 import AtomSpinner from "@/components/AtomSpinner";
 import { cn } from "@/lib/utils";
+import { collectSelfAndDescendantIds } from "@/lib/categoryTree";
 
 // Kategoriyada minglab mahsulot bo'lishi mumkin: hammasini birdaniga
 // yuklash sekin, PostgREST esa baribir 1000 tadan ko'pini qaytarmaydi.
@@ -89,7 +90,12 @@ export default function Products() {
         `name_uz.ilike.%${safeQuery}%,name_ru.ilike.%${safeQuery}%,name_en.ilike.%${safeQuery}%`
       );
     } else {
-      query = query.eq("category_id", activeCategory!);
+      // Ota kategoriya tanlanganda uning ichidagi barcha (har qanday
+      // chuqurlikdagi) kategoriyalar mahsulotlari ham ko'rinadi — aks holda
+      // mahsulotlar faqat pastki kategoriyalarda turgan bo'limlar bo'sh
+      // ko'rinardi.
+      const ids = [...collectSelfAndDescendantIds(categories, activeCategory!)];
+      query = query.in("category_id", ids);
     }
     // Barqaror tartib — aks holda sahifalar orasida takror/tushib qolgan
     // mahsulotlar paydo bo'lishi mumkin.

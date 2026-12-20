@@ -16,6 +16,8 @@ export interface Category {
   parent_id: string | null;
   // Bir ota ichidagi tartib (kichigi oldinda). Admin panelda o'zgartiriladi.
   sort_order: number | null;
+  // Import fayllaridan keladi; admin panelda yaratilganlarda bo'sh.
+  slug: string | null;
   created_at: string;
 }
 
@@ -48,6 +50,8 @@ export interface Product {
   category_id: string | null;
   brand_id: string | null;
   availability: ProductAvailability;
+  // Import fayllaridan keladi (takrorlanmaydi); admin panelda yaratilganlarda bo'sh.
+  slug: string | null;
   description_uz: string | null;
   description_ru: string | null;
   description_en: string | null;
